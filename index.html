@@ -49,7 +49,7 @@ canvas{width:100%;height:100%;display:block;background:#23372a}
 <div id="game">
 <canvas id="canvas"></canvas>
 <div id="hud"><div class="hudbox" id="hp">HP 100</div><div class="hudbox" id="team">TIM BIRU</div><div class="hudbox" id="score">KILL 0</div></div>
-<div id="connection">Menghubungkan…</div>
+<div id="connection">Menghubungkan…</div><div id="liveRoom" style="display:none;position:absolute;top:70px;left:10px;right:10px;z-index:5;background:#101923e8;border:1px solid #ffe07c;border-radius:12px;padding:10px;text-align:center"><div style="font-size:11px;color:#b9cbd5">KODE ROOM • KIRIM KE TEMAN</div><b id="liveRoomCode" style="display:block;font-size:22px;letter-spacing:2px;color:#ffe07c;word-break:break-all"></b><button id="liveCopy" style="width:auto;padding:7px 15px;margin:5px 0 0;background:#344958;border-radius:8px;color:white;border:0;font-weight:bold">SALIN KODE</button></div>
 <div id="controls"><div id="pad"><div id="stick"></div></div><button id="fire">FIRE</button></div>
 <div id="hint">Joystick untuk bergerak • FIRE untuk menembak • PC: WASD + Spasi</div>
 </div>
@@ -83,7 +83,7 @@ function handleData(d){if(!d||!d.type)return;
 function packMe(){return {x:me.x,y:me.y,hp:me.hp,kills:me.kills,deaths:me.deaths,team:me.team,name:me.name,angle:me.angle}}
 function createRoom(){if(!window.Peer){status.textContent='Library PeerJS gagal dimuat. Cek internet lalu refresh.';return}
  myName=$('name').value.trim()||'Soldier';me.name=myName;isHost=true;me.team='blue';setStatus('Membuat room online…');
- peer=new Peer(undefined,{debug:1});peer.on('open',id=>{roomId=id;$('roomDisplay').textContent=id;$('roomBox').style.display='block';$('roomInput').value=id;setStatus('Room siap. Kirim kode ini ke teman. Menunggu pemain…');game.style.display='block';menu.style.display='none';resize();if(!loopStarted){loopStarted=true;requestAnimationFrame(frame)}});
+ peer=new Peer(undefined,{debug:1});peer.on('open',id=>{roomId=id;$('roomDisplay').textContent=id;$('roomBox').style.display='block';$('roomInput').value=id;$('liveRoomCode').textContent=id;$('liveRoom').style.display='block';setStatus('Room siap. Kirim kode ini ke teman. Menunggu pemain…');game.style.display='block';menu.style.display='none';resize();if(!loopStarted){loopStarted=true;requestAnimationFrame(frame)}});
  peer.on('connection',c=>{if(conn&&conn.open){c.on('open',()=>c.send({type:'busy'}));c.close();return}setupConnection(c)});
  peer.on('error',e=>setStatus('Peer error: '+e.type+'. Coba buat room lagi.'));
 }
@@ -91,7 +91,7 @@ function joinRoom(){if(!window.Peer){status.textContent='PeerJS gagal dimuat. Ce
  roomId=$('roomInput').value.trim();if(!roomId){status.textContent='Masukkan kode room dulu.';return}
  myName=$('name').value.trim()||'Soldier';me.name=myName;me.team='red';isHost=false;setStatus('Menghubungi host room…');
  peer=new Peer(undefined,{debug:1});peer.on('open',()=>{let c=peer.connect(roomId,{reliable:true});setupConnection(c)});peer.on('error',e=>setStatus('Gagal join: '+e.type+'. Periksa kode room dan internet.'))}
-$('create').onclick=createRoom;$('join').onclick=joinRoom;$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(roomId);$('copy').textContent='KODE TERSALIN'}catch(e){$('roomInput').select();document.execCommand('copy');$('copy').textContent='KODE TERSALIN'}};
+$('create').onclick=createRoom;$('join').onclick=joinRoom;$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(roomId);$('copy').textContent='KODE TERSALIN'}catch(e){$('roomInput').select();document.execCommand('copy');$('copy').textContent='KODE TERSALIN'}};$('liveCopy').onclick=async()=>{try{await navigator.clipboard.writeText(roomId);$('liveCopy').textContent='TERSALIN!'}catch(e){$('liveRoomCode').select?.();$('liveCopy').textContent='SALIN KODE MANUAL'}};
 function shoot(){if(!ready||Date.now()-lastShot<260||me.hp<=0)return;lastShot=Date.now();let dx=enemy.x-me.x,dy=enemy.y-me.y,d=Math.hypot(dx,dy)||1;me.angle=Math.atan2(dy,dx);let vx=dx/d*8.5,vy=dy/d*8.5;bullets.push({x:me.x+vx*2,y:me.y+vy*2,vx,vy,owner:'me',life:75});send({type:'shot',x:me.x+vx*2,y:me.y+vy*2,vx,vy});}
 function die(killer){if(me.hp>0)return;me.deaths++;if(killer){me.kills++;send({type:'score',kills:me.kills})}$('resultText').textContent=killer?'KAMU KENA!':'KAMU MENANG!';
 $('result').style.display='grid';deadUntil=Date.now()+1800;setTimeout(()=>{$('result').style.display='none';let p=randomSpawn();me.x=p.x;me.y=p.y;me.hp=100},1800)}
